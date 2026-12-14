@@ -1,0 +1,34 @@
+# Recipe: Nemotron 3.5 Super VL 120B-A12B FP8 (RedHatAI), 2x DGX Spark, TP=2
+recipe_version: "2"
+description: vLLM serving Nemotron 3.5 Super VL FP8 on two DGX Sparks (TP=2) with MTP speculative decoding
+model: RedHatAI/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B-FP8
+speculative_model: RedHatAI/NVIDIA-Nemotron-3.5-Super-VL-120B-A12B.dspark
+maintainer: gh-solutions 2026
+container: vllm/vllm-openai:v0.31.0
+min_nodes: 2
+
+defaults:
+  port: 8000
+  host: 0.0.0.0
+  tensor_parallel: 2
+  dtype: float8
+  num_speculative_tokens: 8 #8
+
+command: |
+  vllm serve {model} \
+      --host {host} \
+      --port {port} \
+      --tensor-parallel-size {tensor_parallel} \
+      --dtype {dtype} \
+      --speculative-model {speculative_model} \
+      --num-speculative-tokens {num_speculative_tokens} \
+      --speculative-draft-tensor-parallel-size 1 \
+      --gpu-memory-utilization 0.94 \
+      --max-model-len 32768 \
+      --max-num-seqs 128 \
+      --enable-auto-tool-choice \
+      --tool-call-parser qwen3_coder \
+      --reasoning-parser nemotron_v3 \
+      --limit-mm-per-prompt '{"video":0}' \
+      --api-key "$(cat ~/.vllm_api_key)"
+      
