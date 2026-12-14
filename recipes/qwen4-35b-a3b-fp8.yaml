@@ -1,27 +1,40 @@
-# Qwen4-35B-A3B-FP8 auf 2x DGX Spark / GX10 (vLLM, TP=2)
 recipe_version: "2"
 model: Qwen/Qwen4-35B-A3B-FP8
-# model_revision: "<40-stelliger Commit-Hash>"   # empfohlen: Stand pinnen
-runtime: vllm
-container: vllm/vllm-openai:qwen4
-min_nodes: 2
-max_nodes: 2
+runtime: atlas
+container: ghcr.io/atlas-inf/atlas-gb10:sha-9952656
+max_nodes: 1
+
+metadata:
+  maintainer: gdai-lab
+  category: agent
+  model_params: 35B
+  model_dtype: fp8
+  quantization: fp8
+  kv_dtype: bf16
+  updated: "2026-12-14"
+
+distribution_config:
+  models:
+    entries:
+      - name: Qwen/Qwen4-35B-A3B-FP8
 
 defaults:
-  host: 127.0.0.1                 # API nur lokal am Head
   port: 8000
-  served_model_name: qwen4-35b
-  tensor_parallel: 2
-  gpu_memory_utilization: 0.75
-  max_model_len: 262144
-  max_num_seqs: 8
-  kv_cache_dtype: fp8
-  attention_config:
-    indexer_kv_dtype: fp8
-  enable_prefix_caching: true
-  enable_auto_tool_choice: true
-  tool_call_parser: qwen4
-  reasoning_parser: qwen4
-  speculative_config:
-    method: mtp
-    num_speculative_tokens: 3
+  host: 0.0.0.0
+  served_model_name: qwen4-35b-a3b-fp8
+  max_model_len: 65536
+  max_num_seqs: 32
+  gpu_memory_utilization: 0.85
+
+command: |
+  spark serve Qwen/Qwen4-35B-A3B-FP8 \
+    --host {host} --port {port} --model-name {served_model_name} \
+    --kernel-target qwen4-35b-a3b \
+    --gpu-memory-utilization {gpu_memory_utilization} \
+    --kv-cache-dtype bf16 \
+    --max-seq-len {max_model_len} \
+    --max-num-seqs {max_num_seqs} \
+    --ssm-cache-slots 128 --ssm-checkpoint-interval 32 \
+    --enable-prefix-caching=true \
+    --request-timeout 3600 \
+    --no-tui
